@@ -3,6 +3,15 @@ import { body, query } from "express-validator";
 const LOGIN_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
+export const emailValidationMiddleware = () =>
+  body("email")
+    .isString()
+    .withMessage("email must be a string")
+    .bail()
+    .trim()
+    .matches(EMAIL_PATTERN)
+    .withMessage("email must be a valid email address");
+
 export const userInputValidationMiddlewares = [
   body("login")
     .isString()
@@ -20,13 +29,7 @@ export const userInputValidationMiddlewares = [
     .bail()
     .isLength({ min: 6, max: 20 })
     .withMessage("password must be between 6 and 20 characters"),
-  body("email")
-    .isString()
-    .withMessage("email must be a string")
-    .bail()
-    .trim()
-    .matches(EMAIL_PATTERN)
-    .withMessage("email must be a valid email address"),
+  emailValidationMiddleware(),
 ];
 
 export const userSearchValidationMiddlewares = [

@@ -21,4 +21,7 @@ export const env = {
     "mongodb://localhost:27017/nodejs-blog-platform",
   mongoDatabaseName: process.env.DB_NAME ?? "nodejs-blog-platform",
   jwtSecret: getRequiredEnvironmentVariable("JWT_SECRET"),
+  smtpUrl: process.env.SMTP_URL,
+  mailFrom: process.env.MAIL_FROM,
+  confirmationUrl: process.env.REGISTRATION_CONFIRMATION_URL,
 };

@@ -7,7 +7,7 @@ export const authService = {
   async login(input: LoginInputDto): Promise<string | null> {
     const user = await usersRepository.findByLoginOrEmail(input.loginOrEmail);
 
-    if (!user) {
+    if (!user || user.pendingEmailConfirmation) {
       return null;
     }
 

@@ -1,6 +1,6 @@
 import { ObjectId, type WithId } from "mongodb";
 import { usersCollection } from "../../db/collections.js";
-import type { User } from "../types/user.js";
+import type { PendingEmailConfirmation, User } from "../types/user.js";
 
 export const usersRepository = {
   async findById(id: string): Promise<WithId<User> | null> {
@@ -28,6 +28,29 @@ export const usersRepository = {
   async create(user: User): Promise<string> {
     const result = await usersCollection.insertOne(user);
     return result.insertedId.toString();
+  },
+
+  async confirmEmail(codeHash: string): Promise<boolean> {
+    const result = await usersCollection.updateOne(
+      {
+        "pendingEmailConfirmation.codeHash": codeHash,
+        "pendingEmailConfirmation.expiresAt": { $gt: new Date() },
+      },
+      { $unset: { pendingEmailConfirmation: "" } },
+    );
+    return result.modifiedCount === 1;
+  },
+
+  async replaceEmailConfirmation(
+    id: ObjectId,
+    previousCodeHash: string,
+    confirmation: PendingEmailConfirmation,
+  ): Promise<boolean> {
+    const result = await usersCollection.updateOne(
+      { _id: id, "pendingEmailConfirmation.codeHash": previousCodeHash },
+      { $set: { pendingEmailConfirmation: confirmation } },
+    );
+    return result.modifiedCount === 1;
   },
 
   async delete(id: string): Promise<boolean> {
