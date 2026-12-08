@@ -8,7 +8,9 @@ import {
 import { bearerAuthMiddleware } from "../middleware/bearer-auth.middleware.js";
 import { loginInputValidationMiddlewares } from "../validation/login.input-dto.validation-middlewares.js";
 import { loginHandler } from "./handlers/login.handler.js";
+import { logoutHandler } from "./handlers/logout.handler.js";
 import { meHandler } from "./handlers/me.handler.js";
+import { refreshTokenHandler } from "./handlers/refresh-token.handler.js";
 import {
   confirmRegistrationHandler,
   registrationHandler,
@@ -23,6 +25,8 @@ authRouter.post(
   inputValidationResultMiddleware,
   loginHandler,
 );
+authRouter.post("/refresh-token", refreshTokenHandler);
+authRouter.post("/logout", logoutHandler);
 authRouter.get("/me", bearerAuthMiddleware, meHandler);
 
 authRouter.post(

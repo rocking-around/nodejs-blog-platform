@@ -1,6 +1,6 @@
 import { MongoClient, type Db } from "mongodb";
 import { env } from "../core/config/env.js";
-import { initCollections, usersCollection } from "./collections.js";
+import { initCollections, refreshSessionsCollection, usersCollection } from "./collections.js";
 
 export let client: MongoClient;
 let database: Db | undefined;
@@ -17,6 +17,10 @@ export const runDb = async (url: string): Promise<void> => {
       { key: { login: 1 }, unique: true },
       { key: { email: 1 }, unique: true },
       { key: { "pendingEmailConfirmation.codeHash": 1 }, sparse: true },
+    ]);
+    await refreshSessionsCollection.createIndexes([
+      { key: { tokenHash: 1 }, unique: true },
+      { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
     ]);
     console.log("Connected to MongoDB");
   } catch (error) {
