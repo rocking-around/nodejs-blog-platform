@@ -1,27 +1,21 @@
-import { createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { usersRepository } from "../../users/repositories/users.repository.js";
 import type { LoginInputDto } from "../dto/login.input.dto.js";
 import { refreshSessionsRepository } from "../repositories/refresh-sessions.repository.js";
 import { passwordService } from "./password.service.js";
-import { jwtService, REFRESH_TOKEN_TTL_SECONDS } from "./jwt.service.js";
+import { jwtService } from "./jwt.service.js";
+import type { RefreshSession } from "../types/refresh-session.js";
 
-const hashToken = (token: string) =>
-  createHash("sha256").update(token).digest("hex");
-
-const createSession = (userId: string) => {
-  const refreshToken = jwtService.createRefreshToken(userId);
+const issueRefresh = (userId: string, deviceId: string, lastActiveAt: Date) => {
+  const { token, expiresAt } = jwtService.createRefreshToken(userId, deviceId, lastActiveAt);
   return {
-    refreshToken,
-    session: {
-      userId,
-      tokenHash: hashToken(refreshToken),
-      expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000),
-    },
+    refreshToken: token,
+    sessionUpdate: { tokenHash: jwtService.hashRefreshToken(token), lastActiveAt, expiresAt },
   };
 };
 
 export const authService = {
-  async login(input: LoginInputDto) {
+  async login(input: LoginInputDto, device: Pick<RefreshSession, "ip" | "title">) {
     const user = await usersRepository.findByLoginOrEmail(input.loginOrEmail);
 
     if (!user || user.pendingEmailConfirmation) {
@@ -36,25 +30,24 @@ export const authService = {
     if (!isPasswordValid) return null;
 
     const userId = user._id.toString();
-    const { refreshToken, session } = createSession(userId);
-    await refreshSessionsRepository.create(session);
+    const deviceId = randomUUID();
+    const { refreshToken, sessionUpdate } = issueRefresh(userId, deviceId, new Date());
+    await refreshSessionsRepository.create({ userId, deviceId, ...device, ...sessionUpdate });
     return { accessToken: jwtService.createAccessToken(userId), refreshToken };
   },
 
-  async refresh(token: string) {
-    const userId = jwtService.getRefreshUserId(token);
-    if (!userId || !(await usersRepository.findById(userId))) return null;
-
-    const { refreshToken, session } = createSession(userId);
-    if (!(await refreshSessionsRepository.rotate(hashToken(token), session))) {
+  async refresh(session: RefreshSession) {
+    const { userId, deviceId } = session;
+    const lastActiveAt = new Date(Math.max(Date.now(), session.lastActiveAt.getTime() + 1));
+    const { refreshToken, sessionUpdate } = issueRefresh(userId, deviceId, lastActiveAt);
+    if (!(await refreshSessionsRepository.rotate(session, sessionUpdate))) {
       return null;
     }
 
     return { accessToken: jwtService.createAccessToken(userId), refreshToken };
   },
 
-  async logout(token: string): Promise<boolean> {
-    const userId = jwtService.getRefreshUserId(token);
-    return userId ? refreshSessionsRepository.revoke(userId, hashToken(token)) : false;
+  logout(session: RefreshSession): Promise<boolean> {
+    return refreshSessionsRepository.revoke(session);
   },
 };

@@ -6,6 +6,7 @@ import {
   userInputValidationMiddlewares,
 } from "../../users/validation/user.input-dto.validation-middlewares.js";
 import { bearerAuthMiddleware } from "../middleware/bearer-auth.middleware.js";
+import { refreshSessionMiddleware } from "../middleware/refresh-session.middleware.js";
 import { loginInputValidationMiddlewares } from "../validation/login.input-dto.validation-middlewares.js";
 import { loginHandler } from "./handlers/login.handler.js";
 import { logoutHandler } from "./handlers/logout.handler.js";
@@ -25,8 +26,8 @@ authRouter.post(
   inputValidationResultMiddleware,
   loginHandler,
 );
-authRouter.post("/refresh-token", refreshTokenHandler);
-authRouter.post("/logout", logoutHandler);
+authRouter.post("/refresh-token", refreshSessionMiddleware, refreshTokenHandler);
+authRouter.post("/logout", refreshSessionMiddleware, logoutHandler);
 authRouter.get("/me", bearerAuthMiddleware, meHandler);
 
 authRouter.post(

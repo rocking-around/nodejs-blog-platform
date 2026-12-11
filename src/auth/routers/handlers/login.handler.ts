@@ -9,7 +9,10 @@ export const loginHandler = async (
   req: Request<{}, LoginSuccessViewModel | void, LoginInputDto>,
   res: Response<LoginSuccessViewModel | void>,
 ): Promise<Response<LoginSuccessViewModel | void>> => {
-  const tokens = await authService.login(req.body);
+  const tokens = await authService.login(req.body, {
+    ip: req.ip ?? req.socket.remoteAddress ?? "unknown",
+    title: req.get("user-agent")?.trim() || "Unknown device",
+  });
 
   if (!tokens) {
     return res.sendStatus(HTTP_STATUSES.UNAUTHORIZED);

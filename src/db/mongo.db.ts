@@ -20,6 +20,8 @@ export const runDb = async (url: string): Promise<void> => {
     ]);
     await refreshSessionsCollection.createIndexes([
       { key: { tokenHash: 1 }, unique: true },
+      { key: { deviceId: 1 }, unique: true, sparse: true },
+      { key: { userId: 1, expiresAt: 1 } },
       { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
     ]);
     console.log("Connected to MongoDB");
