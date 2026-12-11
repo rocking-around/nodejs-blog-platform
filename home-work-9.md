@@ -20,5 +20,8 @@ cannot be authenticated. Refresh atomically updates the existing session
 without changing its device ID. Logout deletes the session and clears the
 cookie. An issued access token keeps its original expiration time.
 
-The session records Express's default `req.ip`. Behind a reverse proxy, this
-is the address of the proxy's connection to Express.
+The session records Express's `req.ip`. For the VPS, publish only the Caddy
+ports and remove the app's `ports` mapping from the server Compose file. Then
+set `TRUST_PROXY=1` in the server environment. Express trusts one proxy hop,
+so Caddy can forward the client IP without a fixed container address.
+Local Compose binds the app port to loopback and keeps proxy trust disabled.

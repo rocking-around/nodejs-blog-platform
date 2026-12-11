@@ -15,6 +15,7 @@ import { USERS_PATH } from "./users/constants/users-paths.js";
 import { usersRouter } from "./users/routers/users.router.js";
 
 export const setupApp = (app: Express) => {
+  app.set("trust proxy", env.trustSingleProxy ? 1 : false);
   app.use(express.json());
   app.get("/health", async (_req, res) => {
     await pingDb();
