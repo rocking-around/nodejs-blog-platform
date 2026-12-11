@@ -25,3 +25,13 @@ ports and remove the app's `ports` mapping from the server Compose file. Then
 set `TRUST_PROXY=1` in the server environment. Express trusts one proxy hop,
 so Caddy can forward the client IP without a fixed container address.
 Local Compose binds the app port to loopback and keeps proxy trust disabled.
+
+## IP-based auth rate limit
+
+The login, registration, registration confirmation, and registration email
+resending routes each allow five requests from one IP in a rolling ten-second
+window. The sixth receives `429`. Attempts are counted before validation.
+
+The middleware records each attempt in MongoDB and counts recent attempts
+for the same IP and route. A TTL index removes old attempts, and the testing
+endpoint clears the collection on reset.

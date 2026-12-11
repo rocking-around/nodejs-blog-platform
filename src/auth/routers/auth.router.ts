@@ -5,6 +5,7 @@ import {
   emailValidationMiddleware,
   userInputValidationMiddlewares,
 } from "../../users/validation/user.input-dto.validation-middlewares.js";
+import { authRateLimitMiddleware } from "../middleware/auth-rate-limit.middleware.js";
 import { bearerAuthMiddleware } from "../middleware/bearer-auth.middleware.js";
 import { refreshSessionMiddleware } from "../middleware/refresh-session.middleware.js";
 import { loginInputValidationMiddlewares } from "../validation/login.input-dto.validation-middlewares.js";
@@ -22,6 +23,7 @@ export const authRouter: Router = Router({});
 
 authRouter.post(
   "/login",
+  authRateLimitMiddleware,
   loginInputValidationMiddlewares,
   inputValidationResultMiddleware,
   loginHandler,
@@ -32,12 +34,14 @@ authRouter.get("/me", bearerAuthMiddleware, meHandler);
 
 authRouter.post(
   "/registration",
+  authRateLimitMiddleware,
   userInputValidationMiddlewares,
   inputValidationResultMiddleware,
   registrationHandler,
 );
 authRouter.post(
   "/registration-confirmation",
+  authRateLimitMiddleware,
   body("code")
     .isString()
     .withMessage("code must be a string")
@@ -50,6 +54,7 @@ authRouter.post(
 );
 authRouter.post(
   "/registration-email-resending",
+  authRateLimitMiddleware,
   emailValidationMiddleware(),
   inputValidationResultMiddleware,
   resendRegistrationEmailHandler,
